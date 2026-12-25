@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Это тебе</title>
+<meta name="claude:search" content="Романтический сайт из трёх страниц. На первой при прокрутке раскрывается трёхмерный пион, а ночь сменяется рассветом; при прокрутке назад цветок закрывается. На второй мини-игра с вазой, где одинаковые цветы сливаются в больший, как в Suika. На третьей письмо, которое выезжает из конверта.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Листай вниз, и он начнёт раскрываться.">
+<meta property="og:title" content="Это тебе">
+<meta property="og:description" content="Листай вниз, и он начнёт раскрываться.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#04161a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-32 -32 64 64'%3E%3Cg fill='%23f0605a'%3E%3Cellipse cy='-16' rx='11' ry='15'/%3E%3Cellipse cy='-16' rx='11' ry='15' transform='rotate(72)'/%3E%3Cellipse cy='-16' rx='11' ry='15' transform='rotate(144)'/%3E%3Cellipse cy='-16' rx='11' ry='15' transform='rotate(216)'/%3E%3Cellipse cy='-16' rx='11' ry='15' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='8' fill='%23ffc93c'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/bona-nova-cyrillic-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-ink="light">
+
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<nav aria-label="Страницы">
+  <a href="#cvetok">Цветок</a>
+  <a href="#buket">Букет</a>
+  <a href="#pismo">Письмо</a>
+</nav>
+
+<!-- Цветок: сцены подставляются из texts.js -->
+<main class="page story" data-page="cvetok"></main>
+
+<!-- Букет -->
+<main class="page game" data-page="buket" hidden>
+  <div class="side">
+    <h1 data-t="gameTitle"></h1>
+    <p class="rules" data-t="gameRules"></p>
+    <dl>
+      <div><dt>Счёт</dt><dd id="score">0</dd></div>
+      <div><dt>Рекорд</dt><dd id="best">0</dd></div>
+      <div class="next"><dt>Дальше</dt><dd><canvas id="next" width="88" height="88"></canvas></dd></div>
+    </dl>
+    <div class="tools">
+      <button id="shake" type="button">Встряхнуть <span id="shakes">3</span></button>
+      <button id="again" type="button">Заново</button>
+      <button id="sound" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9.5h3.6L12.5 5v14l-4.9-4.5H4z" fill="currentColor"/><path class="on" d="M15.6 9a4.4 4.4 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="off" d="M16 9.6l4.8 4.8M20.8 9.6L16 14.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Звук включён</span></button>
+    </div>
+  </div>
+  <div class="vase">
+    <canvas id="board" tabindex="0" aria-label="Ваза. Стрелки двигают шмеля, пробел бросает цветок"></canvas>
+    <div id="over" class="over" hidden>
+      <div>
+        <h2></h2>
+        <p></p>
+        <button id="overMain" type="button" class="btn"></button>
+        <a id="overLetter" class="btn ghost" href="#pismo"></a>
+      </div>
+    </div>
+  </div>
+  <div class="herb">
+    <p id="note" aria-live="polite"></p>
+    <ul id="slots" aria-label="Собранные цветы"></ul>
+  </div>
+</main>
+
+<!-- Письмо -->
+<main class="page mail" data-page="pismo" hidden>
+  <div class="stage">
+    <p class="hint" data-t="letterHint"></p>
+    <div class="env back" aria-hidden="true">
+      <svg viewBox="0 0 520 330" preserveAspectRatio="none"><use href="#e-back"/></svg>
+    </div>
+    <div class="flap" aria-hidden="true">
+      <svg class="in" viewBox="0 0 520 210" preserveAspectRatio="none"><g transform="translate(0 210) scale(1 -1)"><use href="#e-lining"/></g></svg>
+      <svg class="out" viewBox="0 0 520 210" preserveAspectRatio="none"><use href="#e-flap"/></svg>
+      <svg class="seal" viewBox="-50 -50 100 100"><use href="#e-seal"/></svg>
+    </div>
+    <div class="clip"><article class="paper" id="paper"></article></div>
+    <div class="env front" aria-hidden="true">
+      <svg viewBox="0 0 520 330" preserveAspectRatio="none"><use href="#e-front"/></svg>
+    </div>
+  </div>
+</main>
+
+<!-- Части конверта -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e98579"/><stop offset="1" stop-color="#d4605f"/></linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9535a"/><stop offset="1" stop-color="#db6a66"/></linearGradient>
+    <linearGradient id="g3" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#c14c56"/><stop offset="1" stop-color="#d46462"/></linearGradient>
+    <linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8666a"/><stop offset="1" stop-color="#f09a88"/></linearGradient>
+    <pattern id="pt" width="46" height="46" patternUnits="userSpaceOnUse">
+      <rect width="46" height="46" fill="#7c2344"/>
+      <g fill="#a94562">
+        <g id="fl" transform="translate(12 12)"><ellipse cy="-5" rx="3.4" ry="4.6"/><ellipse cy="-5" rx="3.4" ry="4.6" transform="rotate(72)"/><ellipse cy="-5" rx="3.4" ry="4.6" transform="rotate(144)"/><ellipse cy="-5" rx="3.4" ry="4.6" transform="rotate(216)"/><ellipse cy="-5" rx="3.4" ry="4.6" transform="rotate(288)"/><circle r="2" fill="#f3b45f"/></g>
+        <use href="#fl" x="23" y="23"/>
+      </g>
+    </pattern>
+    <g id="e-back"><rect width="520" height="330" rx="10" fill="#b9444f"/><rect x="10" y="4" width="500" height="250" fill="url(#pt)"/></g>
+    <g id="e-lining"><path d="M6 0H514L282 196Q260 212 238 196Z" fill="#c9535a"/><path d="M34 0H486L276 180Q260 191 244 180Z" fill="url(#pt)"/></g>
+    <g id="e-flap"><path d="M6 0H514L282 196Q260 212 238 196Z" fill="url(#g4)"/><path d="M6 0L238 196Q260 212 282 196L514 0" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/></g>
+    <g id="e-front">
+      <path d="M0 8Q0 0 9 7L262 214L0 322Z" fill="url(#g2)"/>
+      <path d="M520 8Q520 0 511 7L258 214L520 322Z" fill="url(#g3)"/>
+      <path d="M8 330Q-4 330 6 320L236 146Q260 128 284 146L514 320Q524 330 512 330Z" fill="url(#g1)"/>
+      <path d="M6 320L236 146Q260 128 284 146L514 320" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="1.5"/>
+    </g>
+    <g id="e-seal">
+      <path d="M0-41C13-46 24-39 31-31C41-25 46-12 42 1C46 14 38 27 28 32C20 42 6 45-5 42C-18 46-30 38-35 28C-45 19-46 4-41-7C-40-21-30-33-19-36C-13-42-6-43 0-41Z" fill="#8c1838"/>
+      <circle r="31" fill="#a3203f"/><circle r="31" fill="none" stroke="#6d102b" stroke-opacity=".6" stroke-width="2"/>
+      <g fill="#b93352" stroke="#7c1430" stroke-width="1.2">
+        <g id="sp"><ellipse cy="-15" rx="9.5" ry="12"/><ellipse cy="-15" rx="9.5" ry="12" transform="rotate(72)"/><ellipse cy="-15" rx="9.5" ry="12" transform="rotate(144)"/><ellipse cy="-15" rx="9.5" ry="12" transform="rotate(216)"/><ellipse cy="-15" rx="9.5" ry="12" transform="rotate(288)"/></g>
+        <use href="#sp" transform="rotate(36) scale(.62)"/>
+      </g>
+      <circle r="4.5" fill="#cf5a70"/>
+      <path d="M-27-18A33 33 0 0 1-6-32" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </defs>
+</svg>
+
+<noscript><p style="position:relative;padding:20vh 24px;color:#fff;font:20px serif">Чтобы цветок раскрылся, включи в браузере JavaScript.</p></noscript>
+
+<script src="texts.js"></script>
+<script src="flower.js"></script>
+<script src="game.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
