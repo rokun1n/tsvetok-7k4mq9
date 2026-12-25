@@ -67,7 +67,7 @@ nav a[aria-current]::after,nav a:hover::after{transform:scaleX(1)}
 @media (hover:hover){.tools button:hover{background:#fff}#slots button:not(:disabled):hover{background:#fff;transform:scale(1.08)}}
 .tools button:disabled{opacity:.45;cursor:default}
 #shakes{display:inline-block;min-width:1.2em;font-weight:700}
-.vase{position:relative;height:100%;aspect-ratio:420/640;max-height:820px}
+.vase{position:relative;height:min(100%,820px,calc((100vw - 680px)*1.52));aspect-ratio:420/640}
 #board{width:100%;height:100%;display:block;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .over{position:absolute;inset:18.5% 3.5% 3.4%;border-radius:0 0 8% 8%/0 0 6.2% 6.2%;display:grid;place-items:center;text-align:center;background:rgba(253,240,232,.93);color:var(--leaf);padding:20px;animation:rise .35s}
 @keyframes rise{from{opacity:0}}
@@ -134,7 +134,7 @@ nav a[aria-current]::after,nav a:hover::after{transform:scaleX(1)}
   .tools{margin:0;gap:6px}
   .tools button{font-size:16px;padding:4px 12px 6px}
   #sound{position:fixed;top:2px;right:6px;width:44px;padding:0;justify-content:center;background:none}#sound span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .vase{max-width:100%;height:auto;max-height:100%;align-self:stretch}
+  .vase{max-width:100%;height:auto;max-height:min(100%,820px);align-self:stretch}
   .over{padding:10px;overflow:auto}.over h2{font-size:clamp(28px,8.4vw,40px)}.over p{font-size:17px;line-height:1.35;margin:8px auto 10px}.over .btn{min-height:44px;margin-top:6px;padding:6px 14px 8px;font-size:19px}
   .herb{max-width:520px;width:100%}
   #note{min-height:3.75em;font-size:20px;line-height:1.25;text-align:center;justify-content:center;text-wrap:balance}
@@ -148,6 +148,7 @@ nav a[aria-current]::after,nav a:hover::after{transform:scaleX(1)}
   .story h1,.story h2{font-size:clamp(32px,5vw,44px)}
   .story p{font-size:18px;line-height:1.4}.story .go{margin-top:16px;gap:8px}.story .btn{min-height:46px;padding:6px 18px 8px;font-size:19px}
   .game{grid-template:minmax(0,1fr)/minmax(0,1fr) auto minmax(0,1fr);gap:20px;padding:50px 20px 8px}
+  .vase{height:min(100%,820px,calc((100vw - 480px)*1.52))}
   .rules{display:none}.game h1{font-size:32px}.game dl{gap:14px;margin-top:12px}.game dd{font-size:26px}.next dd,#next{width:36px;height:36px}.tools{margin-top:12px}.tools button{font-size:16px;padding:4px 12px 6px}
   #note{font-size:21px;min-height:5.2em}#slots{gap:5px;margin-top:8px}
 }
