@@ -81,7 +81,7 @@
     const ox = mix(side(A), side(B), ease(clamp((k - .2) / .6))) * .42;
     Scene.aim(narrow
       ? { ox: 0, oy: mix(-.30, -.36, u / n), size: at(6) * 1.02, el: at(4) * .82 }
-      : { ox, oy: mix(-.10, -.02, clamp(u)), size: at(6), el: at(4) });
+      : { ox, oy: mix(-.10, -.02, clamp(u)), size: at(6) * clamp(1.68 / (innerWidth / innerHeight), 1, 1.7), el: at(4) }); // на почти квадратных экранах цветок меньше, чтобы не залезал на текст
     Scene.aim({ bloom: at(2), tod: mix(A[3], B[3], k), az: mix(A[5], B[5], k), scroll: u / n, show: 1, drift: clamp((u - 4.4) / 1.2), leaves: 1 });
     ink((k < .5 ? A : B)[1]);
     // текст проявляется рядом со своей сценой и тает, когда уезжает
@@ -140,8 +140,7 @@
   });
 
   /* ---------- запуск ---------- */
-  const live = Scene.init($('#sky'));
-  if (!live) document.body.classList.add('flat');
+  Scene.init($('#sky'));
   if (matchMedia('(pointer: fine)').matches) addEventListener('pointermove', e => Scene.aim({ px: e.clientX / innerWidth * 2 - 1, py: 1 - e.clientY / innerHeight * 2 }), { passive: true });
   addEventListener('resize', measure);
   route(true);
@@ -168,7 +167,6 @@
     FRAME[page](); Scene.step(dt);
     // в игре фон почти неподвижен, поэтому рисуем его реже и отдаём силы игре
     if (page !== 'buket' || n % 3 === 0 || Math.abs(Scene.cur.tod - Scene.goal.tod) > .02) Scene.draw();
-    if (!live) { const c = Scene.skyColor(Scene.cur.tod).map(c => `rgb(${c.map(v => Math.round(v * 255))})`); $('#sky').style.background = `linear-gradient(${c[0]},${c[1]} 45%,${c[2]} 66%,${c[4]} 66.2%)`; }
     window.Game.frame(dt);
     requestAnimationFrame(tick);
   }

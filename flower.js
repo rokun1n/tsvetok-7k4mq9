@@ -535,6 +535,79 @@
     gl.depthMask(true); gl.disable(gl.BLEND);
   }
 
+  /* ---------- запасной вариант без WebGL ----------
+     Та же геометрия лепестков, но считается в скрипте и рисуется на обычном 2D-холсте. */
+  let flat = null, parts = null;
+  const css = (c, a = 1) => `rgba(${c.map(v => Math.round(clamp(v) * 255))},${a})`;
+  const blend = (a, b, k) => a.map((v, i) => mix(v, b[i], k));
+  const sm3 = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+  function point(p, s, t, o) { // повторяет shape() из шейдера
+    const ty = p[11], sd = p[10] * 6.283, a = mix(p[4], p[6], o); let b = mix(p[5], p[7], o); if (Math.abs(b) < .03) b = .03;
+    let L = p[2], w, edge = 1; const W = p[3], as = Math.abs(s);
+    if (ty < .5) { edge = 1 - .36 * Math.pow(as, 2.7) + .026 * Math.sin(s * 6 + sd * 3); const q = t * edge; w = W * mix(.2, 1, sm3(0, .72, q)) * (1 - .2 * sm3(.72, 1.05, q)); L *= mix(.9, 1, o); }
+    else if (ty < 1.5) w = W * Math.pow(Math.max(Math.sin(3.1416 * Math.pow(mix(.06, .995, t), .72)), 0), .75);
+    else if (ty < 2.5) w = W * Math.pow(Math.max(Math.sin(3.1416 * Math.pow(mix(.02, .998, t), .8)), 0), 1.15) + .006;
+    else w = 0;
+    const q = t * edge, th = a + b * q, rr = p[13] + L * (Math.cos(a) - Math.cos(th)) / b, y = p[12] + L * (Math.sin(th) - Math.sin(a)) / b, x = s * w;
+    const Rw = ty > 1.5 && ty < 2.5 ? 9 : mix(Math.max(rr, .11), p[15], o * .92), ph = 2.1 * Math.tanh(x / Rw / 2.1), nx = mix(-1, -Math.cos(th), o), ny = mix(0, Math.sin(th), o);
+    const off = Rw * (1 - Math.cos(ph)) + (ty > 1.5 && ty < 2.5 ? Math.abs(x) * .55 : 0), X = rr + nx * off, Z = Rw * Math.sin(ph), c = Math.cos(p[0]), n = Math.sin(p[0]);
+    return [X * c - Z * n, y + ny * off, X * n + Z * c];
+  }
+  function draw2d() {
+    resize();
+    const c = flat, ar = W / H, pal = palette(cur.tod), S = pal.c, day = pal.day, u = cur.scroll, hz = H * (1 - (.36 - u * .10)), tm = still ? 20 : time;
+    let g = c.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, css(S[0])); g.addColorStop(.52, css(S[1])); g.addColorStop(1, css(S[2]));
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const R = rng(77);
+    if (pal.stars > .02) for (let i = 0; i < 90; i++) { const x = R() * W, y = R() * hz * .8, q = R(); c.fillStyle = `rgba(225,240,235,${pal.stars * (.35 + .5 * q) * (.7 + .3 * Math.sin(tm * (.6 + q) + q * 90))})`; c.beginPath(); c.arc(x, y, H * .0008 + q * H * .0011, 0, TAU); c.fill(); }
+    const lamp = (x, y, rad, col, a) => { if (a < .02) return; const q = c.createRadialGradient(x, y, rad, x, y, rad * 9); q.addColorStop(0, `rgba(${col},${.36 * a})`); q.addColorStop(1, `rgba(${col},0)`); c.fillStyle = q; c.fillRect(0, 0, W, H); c.fillStyle = `rgba(${col},${a})`; c.beginPath(); c.arc(x, y, rad, 0, TAU); c.fill(); };
+    const late = cur.tod > 4, wide = clamp(ar, .7, 2.2);
+    if (late) lamp(W / 2 + .34 * wide * H, H * (.20 + u * .25), H * .05, '244,241,224', clamp(cur.tod - 4.9));
+    else lamp(W / 2 + (ar < .85 ? .125 * H : 0), H * (ar < .85 ? .495 + u * .5 : .17 + u * .8), H * .05, '244,241,224', clamp(1.7 - 1.75 * cur.tod));
+    const up = cur.tod < 3 ? clamp((cur.tod - 1.1) / 1.9) : cur.tod < 4 ? 1 + (cur.tod - 3) * 2.2 : cur.tod < 5 ? mix(3.2, .34, cur.tod - 4) : Math.max(0, .34 - (cur.tod - 5) * .6);
+    lamp(W / 2 + (.035 * wide + Math.max(up - 1, 0) * .14) * H, hz + H * (.10 - up * .19), H * .058, '255,249,232', sm3(0, .35, up));
+    for (let i = 0; i < 4; i++) {
+      const k = i / 3, base = hz + H * (.015 + i * .062), A = H * (.05 + i * .008), col = blend(S[3], S[4], k * k * .85 + k * .1);
+      g = c.createLinearGradient(0, base - A, 0, base + H * .17); g.addColorStop(0, css(col)); g.addColorStop(1, css(blend(col, blend(S[2], S[3], .35), (1 - k * .6) * .6)));
+      c.fillStyle = g; c.beginPath(); c.moveTo(0, H);
+      for (let x = 0; x <= W + 12; x += 12) { const q = (x - W / 2) / H * (1.05 - i * .13) + i * 3.7, f = i + 1; c.lineTo(x, base - (Math.sin(q * 1.3 + f * 2.1) * .5 + Math.sin(q * 2.7 + f * 5.3) * .27 + Math.sin(q * 6.1 + f * 1.7) * .09) * A); }
+      c.lineTo(W, H); c.fill();
+    }
+    const spots = ['250,120,107', '255,204,184', '255,230,158'];
+    for (let i = 0; i < 26; i++) { const x = R() * W, y = H * (.9 + R() * .1) + R() * H * .02, q = R(); c.fillStyle = `rgba(${spots[i % 3]},${mix(.20, .45, day) * (.5 + q * .5)})`; c.beginPath(); c.arc(x, y, H * (.010 + q * .018), 0, TAU); c.fill(); }
+    if (cur.show < .02) return;
+
+    // камера та же, что и в 3D
+    parts ||= (() => { const f = petals(), a = []; for (let i = 0; i < f.length / 16 - 12; i++) a.push([...f.slice(i * 16, i * 16 + 16)]); return a; })();
+    const vh = Math.max(cur.size, cur.size * .80 / ar), fov = 28 * Math.PI / 180, dist = vh / 2 / Math.tan(fov / 2), el = cur.el + cur.py * .035, az = cur.az + cur.px * .10;
+    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), F = H / 2 / Math.tan(fov / 2);
+    const cx = W * (.5 + cur.ox / 2), cy = H * (.5 - (cur.oy - (1 - cur.show) * 2.6) / 2), sw = still ? 0 : Math.sin(tm * .55) * .045;
+    const eye = p => { const k = p[1] < 0 ? Math.pow(Math.max(p[1] + 5, 0) / 5, 2) : 1 + p[1] * .4, X = p[0] + sw * k - .16 * Math.sin(Math.max(-p[1], 0) * .55), Y = p[1] - .42, Z = p[2]; const x = X * ca - Z * sa, z = X * sa + Z * ca; return [x, Y * ce - z * se, dist - (Y * se + z * ce)]; };
+    const pr = p => { const e = eye(p), k = F / e[2]; return [cx + e[0] * k, cy - e[1] * k, e[2]]; };
+    const lum = mix(.74, 1, day), warm = blend([.80, .86, 1], [1, 1, 1], day), tint = v => css(v.map((q, i) => q * lum * warm[i]));
+    const list = parts.map(p => { const o = sm3(p[8], p[8] + p[9], cur.bloom); return { p, o, z: eye(point(p, 0, p[11] === 2 ? .5 : .62, o))[2] }; });
+    list.push({ stem: 1, z: eye([0, -1.2, 0])[2] + .02 }); list.sort((a, b) => b.z - a.z);
+    c.lineJoin = c.lineCap = 'round';
+    for (const { p, o, stem } of list) {
+      if (stem) { c.strokeStyle = tint([.25, .45, .27]); c.lineWidth = F / dist * .11; c.beginPath(); for (let y = 0; y > -6; y -= .3) { const q = pr([0, y, 0]); c.lineTo(q[0], q[1]); } c.stroke(); continue; }
+      const ty = p[11], a = pr(point(p, 0, 0, o)), b = pr(point(p, 0, 1, o));
+      if (ty === 3) { if (o < .25) continue; c.strokeStyle = tint([.99, .72, .47]); c.lineWidth = F / dist * .014; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.fillStyle = tint([1, .78, .20]); c.beginPath(); c.arc(b[0], b[1], F / dist * .034, 0, TAU); c.fill(); continue; }
+      c.beginPath();
+      const pt = (s, t, i) => { const q = pr(point(p, s, t, o)); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); };
+      for (let i = 0; i <= 10; i++) pt(-1, i / 10, i); for (let i = 1; i < 12; i++) pt(-1 + i / 6, 1, 1); for (let i = 10; i >= 0; i--) pt(1, i / 10, 1);
+      c.closePath(); g = c.createLinearGradient(a[0], a[1], b[0] + .01, b[1] + .01);
+      if (ty === 0) {
+        // лицом к нам лепесток светлее, изнанка и глубина темнее
+        const m = eye(point(p, 0, .55, o)), e = eye(point(p, 0, .95, o)), sh = clamp(.80 + p[1] * .12 + (m[0] + e[0]) * .10 + p[10] * .08, .66, 1.06), f = q => q.map(v => v * sh);
+        g.addColorStop(0, tint(f(blend([.80, .16, .26], [1, .74, .50], o * .35)))); g.addColorStop(.5, tint(f(blend([.90, .30, .34], [.98, .46, .40], o)))); g.addColorStop(1, tint(f(blend([.97, .48, .44], [1, .72, .60], o * (.55 + p[1] * .45)))));
+        c.strokeStyle = tint(f([.86, .33, .35]));
+      } else if (ty === 1) { const inner = p[1] < .1; g.addColorStop(0, tint(inner ? [.60, .68, .34] : [.27, .45, .26])); g.addColorStop(1, tint(inner ? [.90, .52, .50] : [.45, .42, .30])); c.strokeStyle = tint([.20, .36, .22]); }
+      else { g.addColorStop(0, tint([.15, .35, .24])); g.addColorStop(1, tint([.32, .56, .34])); c.strokeStyle = tint([.13, .31, .21]); }
+      c.fillStyle = g; c.fill(); c.lineWidth = F / dist * .006; c.stroke();
+      if (ty === 2) { c.beginPath(); c.strokeStyle = tint([.48, .66, .44]); for (let i = 0; i <= 8; i++) pt(0, i / 8, i); c.stroke(); }
+    }
+  }
+
   window.Scene = {
     init(canvas) {
       cv = canvas;
@@ -544,10 +617,10 @@
         build(); ok = true;
         cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ok = false; });
         cv.addEventListener('webglcontextrestored', () => { W = H = 1; build(); ok = true; });
-      } catch (e) { console.warn('Живой фон недоступен:', e.message); ok = false; }
+      } catch (e) { console.warn('WebGL недоступен, рисую без 3D:', e.message); ok = false; flat = cv.getContext('2d'); }
       return ok;
     },
-    get ok() { return ok; },
+    get ok() { return ok; }, get flat() { return !!flat; },
     cur, goal,
     aim(o) { Object.assign(goal, o); },
     snap() { Object.assign(cur, goal); },
@@ -555,7 +628,7 @@
       time += dt;
       for (const k in goal) cur[k] += (goal[k] - cur[k]) * (1 - Math.exp(-dt * (speed[k] || 6)));
     },
-    draw() { if (ok) draw(); },
+    draw() { if (ok) draw(); else if (flat) draw2d(); },
     setTime(t) { time = t; },
     get quality() { return quality; }, set quality(q) { quality = clamp(q, .5, 1); },
     skyColor(t) { return palette(t).c; },
